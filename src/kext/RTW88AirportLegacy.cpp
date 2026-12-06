@@ -48,6 +48,13 @@ static uint32_t rtwLegacyState(uint32_t state)
     }
 }
 
+// Match Ventura+ scan metadata; this does not change radio regulatory settings.
+static uint32_t rtwLegacyScanChannelFlags(uint8_t channel)
+{
+    return APPLE80211_C_FLAG_ACTIVE | APPLE80211_C_FLAG_20MHZ |
+        (channel <= 14 ? APPLE80211_C_FLAG_2GHZ : APPLE80211_C_FLAG_5GHZ);
+}
+
 static uint32_t rtwLegacyChannelFlags(uint8_t channel)
 {
     bool dfs = channel >= 52 && channel <= 144;
@@ -167,7 +174,7 @@ static IOReturn rtwLegacyScanResult(RTW88PCIDevice *device,
     gScanResult.asr_rssi = rtwLegacyRSSI(bss);
     gScanResult.asr_channel.version = APPLE80211_VERSION;
     gScanResult.asr_channel.channel = bss.channel;
-    gScanResult.asr_channel.flags = rtwLegacyChannelFlags(bss.channel);
+    gScanResult.asr_channel.flags = rtwLegacyScanChannelFlags(bss.channel);
     gScanResult.asr_noise = -95;
     gScanResult.asr_snr = gScanResult.asr_rssi - gScanResult.asr_noise;
     gScanResult.asr_beacon_int = (int16_t)(bss.beacon_interval ?
@@ -342,7 +349,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
             };
             apple80211_sup_channel_data *v = (apple80211_sup_channel_data *)data;
             bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->num_channels = sizeof(ch);
-            for (uint32_t i = 0; i < v->num_channels; i++) { v->supported_channels[i].version = APPLE80211_VERSION; v->supported_channels[i].channel = ch[i]; v->supported_channels[i].flags = rtwLegacyChannelFlags(ch[i]); }
+            for (uint32_t i = 0; i < v->num_channels; i++) { v->supported_channels[i].version = APPLE80211_VERSION; v->supported_channels[i].channel = ch[i]; v->supported_channels[i].flags = rtwLegacyScanChannelFlags(ch[i]); }
         }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_LOCALE:
@@ -353,7 +360,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan3" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan4" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
