@@ -12,7 +12,7 @@ static RTW88BSS gScanCache[kAirportScanCacheCapacity];
 static uint32_t gScanCount;
 static uint32_t gScanIndex;
 static uint32_t gScanRejected;
-static apple80211_scan_result gScanResult;
+static apple80211_scan_result gScanResults[kAirportScanCacheCapacity];
 static uint32_t gScanRequests;
 static uint32_t gScanCompletions;
 static uint32_t gScanResultReads;
@@ -154,7 +154,10 @@ static IOReturn rtwLegacyScanResult(RTW88PCIDevice *device,
         return 5;
     }
 
-    const RTW88BSS &bss = gScanCache[gScanIndex++];
+    const uint32_t resultIndex = gScanIndex++;
+    const RTW88BSS &bss = gScanCache[resultIndex];
+    apple80211_scan_result &gScanResult = gScanResults[resultIndex];
+    device->setProperty("RTW88ScanResultStructSize", (uint32_t)sizeof(gScanResult), 32);
 
     bzero(&gScanResult, sizeof(gScanResult));
     gScanResult.version = APPLE80211_VERSION;
@@ -350,7 +353,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan2" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan3" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
