@@ -102,6 +102,10 @@ public:
     IOReturn  cmdPowerOn();
     IOReturn  cmdPowerOff();
     IOReturn  cmdGetState(struct RTW88StateResult *result);
+    bool associatedDuringScan() const {
+        return _powered && _state == RTW88_STATE_SCANNING &&
+               _scanReturnState == RTW88_STATE_CONNECTED;
+    }
     IOReturn  cmdGetBSSList(uint8_t *buf, uint32_t *len);
     IOReturn  cmdGetAirportBSSList(RTW88BSS *records, uint32_t *count);
     IOReturn  cmdGetRSSI(int *rssi);
