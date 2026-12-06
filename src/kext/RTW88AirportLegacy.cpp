@@ -360,7 +360,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-assoc1" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan5" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
@@ -503,6 +503,8 @@ void RTW88PCIDevice::notifyAirportLinkUp()
             setProperty("RTW88AirportSSIDPublished", ssidLen ? 1 : 0, 32);
             setProperty("RTW88AirportBSSIDPublished", 1, 32);
         }
+        _iface->postMessage(APPLE80211_M_ASSOC_DONE);
+        _iface->postMessage(APPLE80211_M_RSN_HANDSHAKE_DONE);
         IONetworkMedium *wifiMedium = IONetworkMedium::getMediumWithType(
             getMediumDictionary(),
             kIOMediumIEEE80211);
@@ -517,9 +519,6 @@ void RTW88PCIDevice::notifyAirportLinkUp()
         IOReturn gateResult = _cmdGate ?
             _cmdGate->runAction(setAirportLinkUpGated) : kIOReturnNotReady;
         bool ioLinkUp = (gateResult == kIOReturnSuccess);
-        /* Publish completion only after the interface link state is updated. */
-        _iface->postMessage(APPLE80211_M_ASSOC_DONE);
-        _iface->postMessage(APPLE80211_M_RSN_HANDSHAKE_DONE);
         _iface->postMessage(APPLE80211_M_SSID_CHANGED);
         _iface->postMessage(APPLE80211_M_BSSID_CHANGED);
         _iface->postMessage(APPLE80211_M_LINK_CHANGED);
