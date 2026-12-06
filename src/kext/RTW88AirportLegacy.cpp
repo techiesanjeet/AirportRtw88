@@ -204,6 +204,8 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
     switch (requestNumber) {
     case APPLE80211_IOC_SSID:
         if (get) {
+            if (state.state != RTW88_STATE_CONNECTED)
+                return kIOReturnNotReady;
             apple80211_ssid_data *v = (apple80211_ssid_data *)data;
             bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION;
             v->ssid_len = (uint32_t)strnlen(state.ssid, sizeof(state.ssid));
@@ -218,6 +220,8 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
     }
     case APPLE80211_IOC_CHANNEL:
         if (get) {
+            if (!state.channel)
+                return kIOReturnNotReady;
             apple80211_channel_data *v = (apple80211_channel_data *)data;
             bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION;
             v->channel.version = APPLE80211_VERSION;
@@ -227,6 +231,8 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return kIOReturnSuccess;
     case APPLE80211_IOC_BSSID:
         if (get) {
+            if (state.state != RTW88_STATE_CONNECTED)
+                return kIOReturnNotReady;
             apple80211_bssid_data *v = (apple80211_bssid_data *)data;
             bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION;
             memcpy(v->bssid.octet, state.bssid, sizeof(state.bssid));
@@ -347,7 +353,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-state1" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
