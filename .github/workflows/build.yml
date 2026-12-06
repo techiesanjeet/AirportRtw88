@@ -19,7 +19,7 @@ jobs:
 
       - name: Clone rtw88-stable
         run: |
-          git clone --branch feixiao https://github.com/thegwchr/rtw88-stable.git
+          git clone https://github.com/kodeaqua/rtw88-stable.git
           git -C rtw88-stable checkout d029a677c49266fad86750714eb5612becd134d3
 
       - name: Apply the exp40 macOS port patches
@@ -54,7 +54,7 @@ jobs:
       - name: Get git hash and kext UUID
         id: ids
         run: |
-          echo "hash=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+          echo "hash=$(git -C AirportRtw88 rev-parse --short HEAD)" >> $GITHUB_OUTPUT
           echo "uuid=$(dwarfdump --uuid AirportRtw88/build-airport-legacy/out/AirportRtw88Legacy.kext/Contents/MacOS/AirportRtw88Legacy | awk '{print $2}')" >> $GITHUB_OUTPUT
 
       - name: Create artifact zip
