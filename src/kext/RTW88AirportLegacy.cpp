@@ -76,21 +76,18 @@ static IOReturn rtwLegacyRefreshScanCache(RTW88PCIDevice *device)
 static uint16_t rtwLegacyCopySecurityIE(const RTW88BSS &bss, uint8_t *out,
                                         uint16_t capacity)
 {
+    // Preserve complete information elements, never a truncated element.
     uint16_t offset = 0;
-    while (offset + 2 <= bss.ies_len) {
-        uint8_t id = bss.ies[offset];
+    const size_t available = bss.ies_len < sizeof(bss.ies) ?
+        bss.ies_len : sizeof(bss.ies);
+    while (offset + 2 <= available) {
         uint16_t length = (uint16_t)(2 + bss.ies[offset + 1]);
-        if (offset + length > bss.ies_len)
+        if (offset + length > available || offset + length > capacity)
             break;
-        if (id == kRsnElementId) {
-            if (length > capacity)
-                length = capacity;
-            memcpy(out, bss.ies + offset, length);
-            return length;
-        }
+        memcpy(out + offset, bss.ies + offset, length);
         offset += length;
     }
-    return 0;
+    return offset;
 }
 
 static bool rtwLegacyValidBSS(const RTW88BSS &bss)
@@ -174,7 +171,7 @@ static IOReturn rtwLegacyScanResult(RTW88PCIDevice *device,
         bss.beacon_interval : 100);
     gScanResult.asr_age = 1;
     gScanResult.asr_cap = (int16_t)bss.capabilities;
-    gScanResult.asr_nrates = bss.nrates;
+    gScanResult.asr_nrates = bss.nrates < APPLE80211_MAX_RATES ? bss.nrates : APPLE80211_MAX_RATES;
     for (uint8_t i = 0; i < bss.nrates && i < APPLE80211_MAX_RATES; i++)
         gScanResult.asr_rates[i] = bss.rates[i];
     gScanResult.asr_ie_len = (int16_t)rtwLegacyCopySecurityIE(
@@ -353,7 +350,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-state1" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan2" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
