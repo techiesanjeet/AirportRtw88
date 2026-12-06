@@ -252,7 +252,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         setProperty("RTW88ScanRequests", gScanRequests, 32);
         /* A live CoreWLAN request can overlap a scan already in progress.  It
          * still needs a fresh enumeration of the last completed cache. */
-        gScanIndex = 0;
+        /* Preserve an in-progress enumeration across overlapping requests. */
         /* wifiagent legitimately overlaps requests.  Do not turn that into
          * kIOReturnBusy: coalesce against the active scan, or re-post the
          * completion while a finished list is waiting to be consumed. */
@@ -360,7 +360,7 @@ SInt32 RTW88PCIDevice::apple80211Request(unsigned int requestType,
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_DRIVER_VERSION:
     case APPLE80211_IOC_HARDWARE_VERSION:
-        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan4" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
+        if (get) { apple80211_version_data *v = (apple80211_version_data *)data; const char *s = requestNumber == APPLE80211_IOC_DRIVER_VERSION ? "AirportRtw88 Legacy 1.4.10-exp40-scan5" : "Realtek RTL8821CE (rtw8821c)"; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; strlcpy(v->string, s, sizeof(v->string)); v->string_len = (uint16_t)strlen(v->string); }
         return get ? kIOReturnSuccess : kIOReturnUnsupported;
     case APPLE80211_IOC_ASSOCIATION_STATUS:
         if (get) { apple80211_assoc_status_data *v = (apple80211_assoc_status_data *)data; bzero(v, sizeof(*v)); v->version = APPLE80211_VERSION; v->status = state.state == RTW88_STATE_CONNECTED ? APPLE80211_STATUS_SUCCESS : APPLE80211_STATUS_UNAVAILABLE; }
